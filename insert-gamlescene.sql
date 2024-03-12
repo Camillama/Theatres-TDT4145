@@ -5,18 +5,12 @@ INSERT INTO Sal VALUES (2, "Gamle scene", "Størst av alt er kjærligheten");
 
 INSERT INTO TeaterStykke VALUES ("Størst av alt er kjærligheten");
 
--- Dato er åååå-mm-dd
--- Begynner 18:30
--- Stykkenavn, dato ,tid, salid
-INSERT INTO Forestilling VALUES ("Størst av alt er kjærligheten", "2024-02-01" , "18:30", 2);
-INSERT INTO Forestilling VALUES ("Størst av alt er kjærligheten", "2024-02-02" , "18:30", 2);
-INSERT INTO Forestilling VALUES ("Størst av alt er kjærligheten", "2024-02-03" , "18:30", 2);
-INSERT INTO Forestilling VALUES ("Størst av alt er kjærligheten", "2024-02-05" , "18:30", 2);
-INSERT INTO Forestilling VALUES ("Størst av alt er kjærligheten", "2024-02-06" , "18:30", 2);
-
-
-
-INSERT INTO Akt VALUES ("Størst av alt er kjærligheten", 1, 1 );
+INSERT INTO Akt VALUES
+("Størst av alt er kjærligheten", "2024-02-01" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-02" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-03" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-05" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-06" , "18:30", 2);
 
 
 INSERT INTO Rolle VALUE
@@ -28,9 +22,7 @@ INSERT INTO Rolle VALUE
 ("Natalie Grøndahl Tangen"),
 ("Åsmund Flaten");
 
--- PersonID, Navn, Epost, AnsattStatus
 
---Skuespillere
 INSERT INTO Person VALUES
 (1, "Sunniva Du Mond Nordal", "sunnivanordal@gmail.com", "Fast"),
 (2, "Jo Saberniak", "josaberniak@gmail.com", "Fast"),
@@ -60,10 +52,10 @@ INSERT INTO Person VALUES
 (26, 'Anita Gundersen', 'anitagundersen@gmail.com', 'Fast'),
 (27, 'Per Arne Johansen', 'perarnejohansen@gmail.com', 'Fast');
 
--- SalID, Navn
-INSERT INTO Omraade(2, "Parkett");
-INSERT INTO Omraade(2, "Balkong");
-INSERT INTO Omraade(2, "Galleri");
+INSERT INTO Omraade
+(2, "Parkett"),
+(2, "Balkong"),
+(2, "Galleri");
 
 
 
