@@ -68,7 +68,7 @@ INSERT INTO Person VALUES
 (4, "Tor Ivar Hagen", "torhagen@gmail.com", "Fast"),
 (5, "Trond-Ove Skrødal", "trondoveskrodal@gmail.com", "Fast"),
 (6, "Natalie Grøndahl Tangen", "natalietange@gmail.com", "Fast"),
-(7, "Åsmund Flaten", "Åsmund Flaten", "asmundflaten@gmail.com", "Fast"),
+(7, "Åsmund Flaten", "asmundflaten@gmail.com", "Fast"),
 (8, "Jonas Corell Petersen", "jonascorellpetersen@gmail.com", "Fast"),
 (9, "David Gehrt", "davidgehrt@gmail.com", "Fast"),
 (10, "Gaute Tønder", "gautetonder@gmail.com", "Fast"),
