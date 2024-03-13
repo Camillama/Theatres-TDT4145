@@ -7,11 +7,12 @@ INSERT INTO TeaterStykke VALUES ("Størst av alt er kjærligheten");
 
 
 INSERT INTO Forestilling VALUES
-("Størst av alt er kjærligheten", "2024-02-01" , "18:30", 2),
-("Størst av alt er kjærligheten", "2024-02-02" , "18:30", 2),
 ("Størst av alt er kjærligheten", "2024-02-03" , "18:30", 2),
-("Størst av alt er kjærligheten", "2024-02-05" , "18:30", 2),
-("Størst av alt er kjærligheten", "2024-02-06" , "18:30", 2);
+("Størst av alt er kjærligheten", "2024-02-06" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-07" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-12" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-13" , "18:30", 2),
+("Størst av alt er kjærligheten", "2024-02-14" , "18:30", 2);
 
 INSERT INTO Omraade
 (2, "Parkett"),
