@@ -35,7 +35,7 @@ def dropAllTables():
 def createAllTables():
     try:
         print("---------prøver å lage tabeller---------")
-        with open("Oppretting-og-innsetting/createDB.sql", "r") as f:
+        with open("Oppretting-og-innsetting/createDB.sql", "r", encoding="utf-8") as f:
             innhold = f.read()
             innhold = innhold.split(";")
         for linje in innhold:
@@ -48,7 +48,7 @@ def createAllTables():
 def insertIntoAllTables():
     try:
         print("---------prøver å sette inn i tabeller---------")
-        with open("Oppretting-og-innsetting/insert-db.sql", "r") as f:
+        with open("Oppretting-og-innsetting/insert-db.sql", "r", encoding="utf-8") as f:
             innhold = f.read()
             innhold = innhold.split(";")
         for linje in innhold:
@@ -83,19 +83,15 @@ standardKundeID = 0
 # ! Lese fra riktig fil ved input-kjøring
 file = sys.argv[1]
 saler = {"gamle-scene.txt": 2, "hovedscenen.txt": 1}
+# saler = {"gamle-scene.txt": 2, "testeFil.txt": 1}
 salID = saler[file]
 
 
 # Begynner ikke på nytt for hver rad.
 # Parkett har 1-28, 29-56 osv. helt opp til 504
-
-startBillettID = 1
-lopendeBilletID = 1
-
-
-def getNesteBillettID():
+def getNesteBillettID(startID):
     try:
-        # print("Prøver å hente ut billettID")
+        print("Prøver å hente ut billettID")
         cursor.execute(
             """SELECT BillettID
                 FROM Billett
@@ -105,46 +101,49 @@ def getNesteBillettID():
         )
         # print("Kjørte SQL")
         hoyesteBillettID = cursor.fetchone()
-        return hoyesteBillettID + 1
         # print("Fikk hentet ut: ", hoyesteBillettID)
     except Exception as e:
         # print("Gikk ikke an å hente ut fra tabell")
         print(e)
-        return startBillettID
+    if hoyesteBillettID == None:
+        return startID
+    hoyesteBillettID = int(hoyesteBillettID[0])  # Må konvertere fra tuple til int
+    return hoyesteBillettID + 1
 
 
 def insertEmptySeat(salID, omraade, kumulativtStolNr, radNr):
-    print(
+    cursor.execute(
         """INSERT INTO Stol VALUES(?,?,?,?);""",
         (salID, omraade, kumulativtStolNr, radNr),
     )
-    print("Satt inn:", kumulativtStolNr)
+    print("Satt inn tomt sete:", kumulativtStolNr)
 
 
 def insertPurchasedSeat(
     salID, omraade, kumulativtStolNr, radNr, pris, Stykkenavn, TypeNavn
 ):
-    print(
+    cursor.execute(
         """INSERT INTO Stol VALUES(?,?,?,?);""",
-        (salID, omraade, kumulativtStolNr + 1, radNr + 1),
+        (salID, omraade, kumulativtStolNr, radNr),
     )
-    billettID = getNesteBillettID()
-    print(
+    nextBillettID = getNesteBillettID(1)
+    print("\t\tBillettID: ", nextBillettID)
+    cursor.execute(
         "INSERT INTO Billett VALUES (?,?,?,?,?,?);",
-        (billettID, pris, kumulativtStolNr + 1, radNr + 1, omraade, salID),
+        (nextBillettID, pris, kumulativtStolNr, radNr, omraade, salID),
     )
-    print(
+    cursor.execute(
         "INSERT INTO BillettForForestilling VALUES (?,?,?,?);",
-        (billettID, Stykkenavn, dato, tid),
+        (nextBillettID, Stykkenavn, dato, tid),
     )
-    print("INSERT INTO AvType VALUES (?,?);", (billettID, TypeNavn))
+    cursor.execute("INSERT INTO AvType VALUES (?,?);", (nextBillettID, TypeNavn))
     #       Billettype er "Ordinær"
-    print(
+    cursor.execute(
         """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
-        (billettID, standardKundeID, dato, tid),
+        (nextBillettID, standardKundeID, dato, tid),
     )
 
-    print("Satt inn:", kumulativtStolNr + 1, "for kunde:", standardKundeID)
+    print("Satt inn:", kumulativtStolNr, "for kunde:", standardKundeID)
 
 
 def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
@@ -155,12 +154,12 @@ def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
         rad = rader[radNr]
         print(rad)
         for stolNr in range(len(rad)):
-            print("INNE STOLNR")
+            # print("INNE STOLNR")
 
             # ! Hvis Stol er KJØPT
             if rad[stolNr] == "1":
                 # Koble til Kunde
-                print("her for:", kumulativtStolNr + 1)
+                # print("her for:", kumulativtStolNr + 1)
                 Stykkenavn = "Kongsemnene"
                 TypeNavn = "Ordinær"
                 pris = 120
@@ -212,11 +211,6 @@ def readFromFile():
             for i in range(len(linjer)):
                 # ! Antar at ingen dato eller områdenavn i input-filer kan inneholde en x.
                 # ! Altså har KUN rader hvor det mangler et sete en liten "x"
-                # 00000xxxx0000 gir nå:
-                #       false->True AND false => false
-                # print(linjer[i])
-                # print(not linjer[i].isdigit())
-                # print(linjer[i].find("x") == -1)
                 if not linjer[i].isdigit() and linjer[i].find("x") == -1:
                     indekser.append(i)
                     #       lagre indeks for de som har bokstaver
