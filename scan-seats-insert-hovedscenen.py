@@ -1,30 +1,202 @@
+import sys
 import sqlite3
+from datetime import date
+import time
 
-con = sqlite3.connect("../teaterDB.db")
+dato = date.today().strftime("%Y-%m-%d")
+tid = time.strftime("%H:%M", time.localtime())
+print(dato)
+print(tid)
+
+con = sqlite3.connect("dummy.db")
 cursor = con.cursor()
 
-# Lese fra fil og lage stoler er good nå
-# Må endre programmet til bli et script
-#        - Main-funksjon som kjøres
-#        - Bruke sys.argv[1] for å hente ut filen
 
-# gamlescene = "gamle-scene.txt"
+def clearAllTables():
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+    tables = cursor.fetchall()
 
-import sys
+    # For each table, execute a DELETE statement to remove all rows
+    for table in tables:
+        table_name = table[0]
+        cursor.execute(f"DELETE FROM {table_name};")
 
+
+def dropAllTables():
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+    tables = cursor.fetchall()
+
+    # For each table, execute a DELETE statement to remove all rows
+    for table in tables:
+        table_name = table[0]
+        cursor.execute(f"DROP TABLE IF EXISTS {table_name};")
+
+
+def createAllTables():
+    try:
+        print("---------prøver å lage tabeller---------")
+        with open("Oppretting-og-innsetting/createDB.sql", "r") as f:
+            innhold = f.read()
+            innhold = innhold.split(";")
+        for linje in innhold:
+            cursor.execute(linje)
+        print("--------ferdig laget----------")
+    except Exception as e:
+        print("Fikk ikke laget tabeller. Feilmelding: ", e)
+
+
+def insertIntoAllTables():
+    try:
+        print("---------prøver å sette inn i tabeller---------")
+        with open("Oppretting-og-innsetting/insert-db.sql", "r") as f:
+            innhold = f.read()
+            innhold = innhold.split(";")
+        for linje in innhold:
+            cursor.execute(linje)
+        print("--------ferdig med innsetting----------")
+    except Exception as e:
+        print("Fikk ikke satt inn. Feilmelding: ", e)
+
+
+def createStandardCustomer():
+    try:
+        print("Prøver å lage kunde")
+        cursor.execute("""INSERT INTO Kunde VALUES (0,"Forhåndskjøpt",NULL,NULL)""")
+        print("Lagde standardKunde")
+
+    except Exception as e:
+        print("standardKunde og setup finnes allerede. Feilmelding: ", e)
+
+
+def setup():
+    dropAllTables()
+    # clearAllTables()
+    createAllTables()
+    insertIntoAllTables()
+    #! Lage standardKunde hvis den ikke finnes
+    createStandardCustomer()
+
+
+standardKundeID = 0
+
+
+# ! Lese fra riktig fil ved input-kjøring
 file = sys.argv[1]
-print(file)
 saler = {"gamle-scene.txt": 2, "hovedscenen.txt": 1}
-
-
 salID = saler[file]
 
-# ! Lag Kunde
+
 # Begynner ikke på nytt for hver rad.
 # Parkett har 1-28, 29-56 osv. helt opp til 504
 
+startBillettID = 1
+lopendeBilletID = 1
 
-def main():
+
+def getNesteBillettID():
+    try:
+        # print("Prøver å hente ut billettID")
+        cursor.execute(
+            """SELECT BillettID
+                FROM Billett
+                WHERE BillettID >= (SELECT max(B.BillettID)
+                                        FROM Billett AS B)
+                    """
+        )
+        # print("Kjørte SQL")
+        hoyesteBillettID = cursor.fetchone()
+        return hoyesteBillettID + 1
+        # print("Fikk hentet ut: ", hoyesteBillettID)
+    except Exception as e:
+        # print("Gikk ikke an å hente ut fra tabell")
+        print(e)
+        return startBillettID
+
+
+def insertEmptySeat(salID, omraade, kumulativtStolNr, radNr):
+    print(
+        """INSERT INTO Stol VALUES(?,?,?,?);""",
+        (salID, omraade, kumulativtStolNr, radNr),
+    )
+    print("Satt inn:", kumulativtStolNr)
+
+
+def insertPurchasedSeat(
+    salID, omraade, kumulativtStolNr, radNr, pris, Stykkenavn, TypeNavn
+):
+    print(
+        """INSERT INTO Stol VALUES(?,?,?,?);""",
+        (salID, omraade, kumulativtStolNr + 1, radNr + 1),
+    )
+    billettID = getNesteBillettID()
+    print(
+        "INSERT INTO Billett VALUES (?,?,?,?,?,?);",
+        (billettID, pris, kumulativtStolNr + 1, radNr + 1, omraade, salID),
+    )
+    print(
+        "INSERT INTO BillettForForestilling VALUES (?,?,?,?);",
+        (billettID, Stykkenavn, dato, tid),
+    )
+    print("INSERT INTO AvType VALUES (?,?);", (billettID, TypeNavn))
+    #       Billettype er "Ordinær"
+    print(
+        """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
+        (billettID, standardKundeID, dato, tid),
+    )
+
+    print("Satt inn:", kumulativtStolNr + 1, "for kunde:", standardKundeID)
+
+
+def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
+    # print(omraade)
+    # print(len(rader))
+    for radNr in range(len(rader)):
+        # print(rader[radNr])
+        rad = rader[radNr]
+        print(rad)
+        for stolNr in range(len(rad)):
+            print("INNE STOLNR")
+
+            # ! Hvis Stol er KJØPT
+            if rad[stolNr] == "1":
+                # Koble til Kunde
+                print("her for:", kumulativtStolNr + 1)
+                Stykkenavn = "Kongsemnene"
+                TypeNavn = "Ordinær"
+                pris = 120
+                insertPurchasedSeat(
+                    salID,
+                    omraade,
+                    kumulativtStolNr + 1,
+                    radNr + 1,
+                    pris,
+                    Stykkenavn,
+                    TypeNavn,
+                )
+                # Sette inn Billett
+                kumulativtStolNr += 1
+                continue
+
+            elif rad[stolNr] == "x":
+                # Sette inn Billett
+                kumulativtStolNr += 1
+                continue
+
+            # ! Ellers er Stol er LEDIG
+            insertEmptySeat(salID, omraade, kumulativtStolNr + 1, radNr + 1)
+            kumulativtStolNr += 1
+
+            # ! TESTE FØRST
+            # cursor.execute(
+            #     """INSERT INTO Stol VALUES(?,?,?,?)""",
+            #     (salID, omraade, stolNr + 1, radNr + 1),
+            # )
+            # INSERT INTO Stol VALUES(SalID,omrade,stolNr,radNr
+            # print(char)
+    return kumulativtStolNr
+
+
+def readFromFile():
     with open(file, "r") as f:
         try:
             linjer = f.readlines()[1:]  # Fjerner første første element som er Dato
@@ -48,7 +220,7 @@ def main():
                 if not linjer[i].isdigit() and linjer[i].find("x") == -1:
                     indekser.append(i)
                     #       lagre indeks for de som har bokstaver
-
+            print(indekser)
             print("---------")
 
             radForOmraade = {}
@@ -61,43 +233,42 @@ def main():
                     radForOmraade[linjer[indekser[i]]] = linjer[
                         indekser[i] + 1 : indekser[i + 1]
                     ]
-                    # print(linjer[indekser[i] + 1 : indekser[i + 1]])
+        except Exception as e:
+            print("Gikk ikke", e)
 
-            # TODO Har nå lister med radene for alle områdene
-            # print(radForOmraade)
-            # TODO For hvert område(key) må vi nå inserte Stol ved å se på om 0 eller 1
-            # TODO Antar at 1 betyr kjøpt og 0 betyr ledig
-            # TODO Gå over radene i reversert rekkefølge (Rad 1 er siste element i listen)
-            print("----------------")
-            for omraade in radForOmraade.keys():
-                # print(omraade)
-                rader = radForOmraade[omraade][::-1]  # Reversert radene
-                for radNr in range(len(rader)):
-                    # print(rader[radNr])
-                    rad = rader[radNr]
-                    for stolNr in range(len(rad)):
+        return radForOmraade
 
-                        # ! Hvis Stol er KJØPT
-                        if rad[stolNr] == "1":
-                            # Sette inn Billett
-                            continue
 
-                        # ! Ellers er Stol er LEDIG
-                        print(
-                            f"INSERT INTO Stol VALUES({salID}, {omraade}, {stolNr*(radNr+1)+1}, {radNr+1})"
-                        )
-                        # ! TESTE FØRST
-                        # cursor.execute(
-                        #     """INSERT INTO Stol VALUES(?,?,?,?)""",
-                        #     (salID, omraade, stolNr + 1, radNr + 1),
-                        # )
-                        # INSERT INTO Stol VALUES(SalID,omrade,stolNr,radNr);
+def main():
+    setup()
+    omradeMedRader = readFromFile()
 
-                        pass
-                        # print(char)
+    kumulativtStolNr = 0
 
-        except:
-            print("Gikk ikke")
+    tall = insertAllSeats(1, "Parkett", omradeMedRader["Parkett"][::-1], 0)
+    nyttTall = insertAllSeats(1, "Galleri", omradeMedRader["Galleri"][::-1], tall)
+
+    # tall = gjorForHvertOmraade("Parkett", radForOmraade["Parkett"][::-1], 0)
+    # nyttTall = gjorForHvertOmraade(
+    #     "Galleri", radForOmraade["Galleri"][::-1], tall
+    # )
+
+    # insertAllSeats(salID, omradeMedRader)
+
+
+def main2():
+    setup()
+
+    # print(linjer[indekser[i] + 1 : indekser[i + 1]])
+
+    # TODO Har nå lister med radene for alle områdene
+    # print(radForOmraade)
+    # TODO For hvert område(key) må vi nå inserte Stol ved å se på om 0 eller 1
+    # TODO Antar at 1 betyr kjøpt og 0 betyr ledig
+    # TODO Gå over radene i reversert rekkefølge (Rad 1 er siste element i listen)
+    # for key, value in radForOmraade.items():
+    #     print(key, " : ", len(value))
+    print("----------------")
 
 
 if __name__ == "__main__":

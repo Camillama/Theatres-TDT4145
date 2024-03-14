@@ -1,25 +1,23 @@
+import sys
 import sqlite3
 
-con = sqlite3.connect("../teaterDB.db")
+con = sqlite3.connect("teaterDB.db")
 cursor = con.cursor()
 
-# Lese fra fil og lage stoler er good nå
-# Må endre programmet til bli et script
-#        - Main-funksjon som kjøres
-#        - Bruke sys.argv[1] for å hente ut filen
 
-# gamlescene = "gamle-scene.txt"
+#! Lage standardKunde hvis den ikke finnes
+try:
+    print("Prøver å lage kunde")
+    cursor.execute("""INSERT INTO Kunde VALUES (0,"Forhåndskjøpt",NULL,NULL)""")
+    print("Lagde standardKunde")
 
-import sys
+except sqlite3.IntegrityError:
+    print("standardKunde finnes allerede")
+
 
 file = sys.argv[1]
-print(file)
 saler = {"gamle-scene.txt": 2, "hovedscenen.txt": 1}
-
-
 salID = saler[file]
-
-# ! Lag Kunde
 
 
 def main():
@@ -63,10 +61,8 @@ def main():
             # TODO Gå over radene i reversert rekkefølge (Rad 1 er siste element i listen)
             print("----------------")
             for omraade in radForOmraade.keys():
-                # print(omraade)
                 rader = radForOmraade[omraade][::-1]  # Reversert radene
                 for radNr in range(len(rader)):
-                    # print(rader[radNr])
                     rad = rader[radNr]
                     for stolNr in range(len(rad)):
 
