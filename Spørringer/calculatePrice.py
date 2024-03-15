@@ -48,6 +48,8 @@ def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
     )
     stoler = cursor.fetchmany(antall)
     
+    for stol in stoler:
+        cursor.execute("INSERT INTO Billett VALUES ()")
     
 
     
