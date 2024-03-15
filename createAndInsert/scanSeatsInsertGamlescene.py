@@ -89,12 +89,8 @@ def readFromFile():
             print(forestillingsDato)
             linjer = innhold[1:]  # Fjerner første første element som er Dato
 
-            # FOr element i linjer:
-            #       fjern newline
             for i in range(len(linjer)):
                 linjer[i] = linjer[i].replace("\n", "")
-
-            # print(linjer)
 
             indekser = []
             for i in range(len(linjer)):
@@ -103,8 +99,6 @@ def readFromFile():
                 if not linjer[i].isdigit() and linjer[i].find("x") == -1:
                     indekser.append(i)
                     #       lagre indeks for de som har bokstaver
-            print(indekser)
-            print("---------")
 
             radForOmraade = {}
             for i in range(len(indekser)):
@@ -222,23 +216,13 @@ def insertAllSeats(omraade, rader, forestillingsDato):
             # ! Ellers er Stol er LEDIG
             insertEmptySeat(salID, omraade, stolNr + 1, radNr + 1)
 
-            # ! TESTE FØRST
-            # cursor.execute(
-            #     """INSERT INTO Stol VALUES(?,?,?,?)""",
-            #     (salID, omraade, stolNr + 1, radNr + 1),
-            # )
-            # INSERT INTO Stol VALUES(SalID,omrade,stolNr,radNr);
-            # print(char)
-
 
 def main():
-    # setup()
+    #! Setup gjøres i scanSeatsInsertHovedscenen.py
     print("SETUP OK")
     radForOmraade, forestillingsDato = readFromFile()
     for omraade in radForOmraade.keys():
-        insertAllSeats(
-            omraade, radForOmraade[omraade][::-1], forestillingsDato
-        )  # Må reversere radene
+        insertAllSeats(omraade, radForOmraade[omraade][::-1], forestillingsDato)
 
 
 if __name__ == "__main__":
