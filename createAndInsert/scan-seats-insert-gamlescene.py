@@ -8,7 +8,7 @@ tid = time.strftime("%H:%M", time.localtime())
 print(dato)
 print(tid)
 
-con = sqlite3.connect("dummy.db")
+con = sqlite3.connect("createAndInsert/dummy.db")
 cursor = con.cursor()
 
 
@@ -35,7 +35,7 @@ def dropAllTables():
 def createAllTables():
     try:
         print("---------prøver å lage tabeller---------")
-        with open("Oppretting-og-innsetting/createDB.sql", "r", encoding="utf-8") as f:
+        with open("createAndInsert/createDB.sql", "r", encoding="utf-8") as f:
             innhold = f.read()
             innhold = innhold.split(";")
         for linje in innhold:
@@ -48,7 +48,7 @@ def createAllTables():
 def insertIntoAllTables():
     try:
         print("---------prøver å sette inn i tabeller---------")
-        with open("Oppretting-og-innsetting/insert-db.sql", "r", encoding="utf-8") as f:
+        with open("createAndInsert/insert-db.sql", "r", encoding="utf-8") as f:
             innhold = f.read()
             innhold = innhold.split(";")
         for linje in innhold:
