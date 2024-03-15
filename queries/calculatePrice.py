@@ -1,7 +1,12 @@
+from datetime import date
 import sqlite3
+import time
 con = sqlite3.connect("test.db")
 
 cursor = con.cursor()
+
+dagensDato = date.today().strftime("%Y-%m-%d")
+naaTid = time.strftime("%H:%M", time.localtime())
 
 priser1 = {
     "Ordinær": 450,
@@ -49,8 +54,19 @@ def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
     stoler = cursor.fetchmany(antall)
     
     for stol in stoler:
-        cursor.execute("INSERT INTO Billett VALUES ()")
+        salID = int(stol[0])
+        omraadeNavn = stol[1]
+        radNr = int(stol[2])
+        seteNr = int(stol[3])
+        id = getNesteBillettID(1)
+        
+        cursor.execute("INSERT INTO Billett VALUES (?, ?, ?, ?, ?, ?)", (id, pris, seteNr, radNr, omraadeNavn, salID))
+        cursor.execute("INSERT INTO BillettForForestilling VALUES (?, ?, ?, ?)", (id, stykkeNavn, dato, tid))
+        cursor.execute("INSERT INTO AvType (?, ?)", (id, billettype))
+        cursor.execute("INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)", (id, kundeID, dagensDato, naaTid))
     
+    
+
 
     
 def harType(stykkeNavn, dato, tid, billettype):
