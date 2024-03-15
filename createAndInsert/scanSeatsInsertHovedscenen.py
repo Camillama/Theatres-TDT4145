@@ -62,6 +62,7 @@ def createStandardCustomer():
     try:
         print("Prøver å lage kunde")
         cursor.execute("""INSERT INTO Kunde VALUES (0,"Forhåndskjøpt",NULL,NULL)""")
+        cursor.execute("""INSERT INTO KanKjope VALUES (0, "Ordinær");""")
         print("Lagde standardKunde")
 
     except Exception as e:
