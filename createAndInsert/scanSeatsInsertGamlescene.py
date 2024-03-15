@@ -234,7 +234,7 @@ def insertAllSeats(omraade, rader):
 
 
 def main():
-    setup()
+    # setup()
     print("SETUP OK")
     radForOmraade = readFromFile()
     for omraade in radForOmraade.keys():

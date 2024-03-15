@@ -1,14 +1,16 @@
 from datetime import date
 import sqlite3
 import time
-con = sqlite3.connect("test.db")
+from createAndInsert.scanSeatsInsertHovedscenen import getNesteBillettID as getNesteBillettIDHovedscenen
+from createAndInsert.scanSeatsInsertGamlescene import getNesteBillettID as getNesteBillettIDGamleScene
+
+con = sqlite3.connect("createAndInsert/dummy.db")
 
 cursor = con.cursor()
 
 dagensDato = date.today().strftime("%Y-%m-%d")
 naaTid = time.strftime("%H:%M", time.localtime())
 
-from .scanSeats
 
 priser1 = {
     "Ordinær": 450,
@@ -60,13 +62,18 @@ def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
         omraadeNavn = stol[1]
         radNr = int(stol[2])
         seteNr = int(stol[3])
-        id = getNesteBillettID(1)
+        if (stykkeNavn == "Kongsemnene"):
+            id = getNesteBillettIDHovedscenen(1)
+
+        if (stykkeNavn == "Størst av alt er kjærligheten"):
+            id = getNesteBillettIDGamleScene(1)
         
         cursor.execute("INSERT INTO Billett VALUES (?, ?, ?, ?, ?, ?)", (id, pris, seteNr, radNr, omraadeNavn, salID))
         cursor.execute("INSERT INTO BillettForForestilling VALUES (?, ?, ?, ?)", (id, stykkeNavn, dato, tid))
         cursor.execute("INSERT INTO AvType (?, ?)", (id, billettype))
         cursor.execute("INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)", (id, kundeID, dagensDato, naaTid))
     
+    return pris*antall
     
 
 
@@ -95,5 +102,13 @@ def kanKjope(kundeID, billettype):
     return billettype in typer
 
 
-# con.close()
+def main():
+    a
+
+if __name__ == "__main__":
+    main()
+
+
+con.commit()
+con.close()
 
