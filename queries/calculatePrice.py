@@ -78,11 +78,17 @@ def getNesteKundeID(startID):
     hoyesteKundeID = int(hoyesteKundeID[0])  # Må konvertere fra tuple til int
     return hoyesteKundeID + 1
 
-kundeID = getNesteKundeID(1)
+# kundeID = getNesteKundeID(1)
+kundeID = 1
 navn = "John Doe"
 mobilNr = "113"
 adresse = "Andeby 2"
 cursor.execute("INSERT INTO Kunde VALUES (?, ?, ?, ?)", (kundeID, navn, mobilNr, adresse))
+try:
+    cursor.execute('''INSERT INTO KanKjope VALUES (?, "Ordinær");''', (kundeID,))
+except Exception as e:
+    print("Error:", e)
+
 
 def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
     if (not (harType(stykkeNavn, dato, tid, billettype) and kanKjope(kundeID, billettype))):
@@ -96,35 +102,69 @@ def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
         pris = priser2.get(billettype)
 
     #Spørring som finner alle rader i forestillingen hvor det er minst antall ledige stoler
+    # cursor.execute(
+    #     '''
+    #     SELECT S.SalID, S.OmraadeNavn, S.RadNr, S.SeteNr
+    #     FROM 
+    #     Stol AS S LEFT OUTER JOIN Billett AS B ON (S.SalID = B.SalID AND S.OmraadeNavn = B.OmraadeNavn AND S.SeteNr = B.SeteNr AND S.RadNr = B.RadNr)
+    #     INNER JOIN Sal USING (SalID)
+    #     INNER JOIN Forestilling ON (Forestilling.StykkeNavn = Sal.StykkeNavn)
+    #     WHERE Forestilling.StykkeNavn = ? AND Forestilling.Dato = ? AND Forestilling.Tid = ?
+    #     GROUP BY S.OmraadeNavn, S.RadNr
+    #     HAVING COUNT(*) - COUNT(B.BillettID) >= ?
+    #     ''', (stykkeNavn, dato, tid, antall)
+    # )
     cursor.execute(
         '''
-        SELECT S.SalID, S.OmraadeNavn, S.RadNr, S.SeteNr
-        FROM 
-        Stol AS S LEFT OUTER JOIN Billett AS B ON (S.SalID = B.SalID AND S.OmraadeNavn = B.OmraadeNavn AND S.SeteNr = B.SeteNr AND S.RadNr = B.RadNr)
+        SELECT S.SalID, S.OmraadeNavn, S.RadNr
+        FROM Stol AS S 
+        LEFT OUTER JOIN Billett AS B ON (S.SalID = B.SalID AND S.OmraadeNavn = B.OmraadeNavn AND S.SeteNr = B.SeteNr AND S.RadNr = B.RadNr)
         INNER JOIN Sal USING (SalID)
-        INNER JOIN Forestilling ON (Forestilling.StykkeNavn = Sal.StykkeNavn)
-        WHERE Forestilling.StykkeNavn = ? AND Forestilling.Dato = ? AND Forestilling.Tid = ?
-        GROUP BY OmraadeNavn, RadNr
-        HAVING COUNT(*) - COUNT(B.BillettID) >= ?
+        INNER JOIN Forestilling USING (StykkeNavn)
+        WHERE Forestilling.StykkeNavn = ?
+        AND Forestilling.Dato = ?
+        AND Forestilling.Tid = ?
+        AND B.BillettID IS NULL
+        GROUP BY S.SalID, S.OmraadeNavn, S.RadNr
+        HAVING count(*) >= ?
         ''', (stykkeNavn, dato, tid, antall)
     )
-    stoler = cursor.fetchmany(antall)
-    
-    for stol in stoler:
-        salID = int(stol[0])
-        omraadeNavn = stol[1]
-        radNr = int(stol[2])
-        seteNr = int(stol[3])
+    rad = cursor.fetchone()
+    salID = int(rad[0])
+    omraade = rad[1]
+    radNr = int(rad[2])
+    print(salID)
+    print(omraade)
+    print(radNr)
+
+    cursor.execute(
+        '''
+        SELECT S.SeteNr
+        FROM Stol AS S 
+        LEFT OUTER JOIN Billett AS B ON (S.SalID = B.SalID AND S.OmraadeNavn = B.OmraadeNavn AND S.SeteNr = B.SeteNr AND S.RadNr = B.RadNr)
+        INNER JOIN Sal USING (SalID)
+        INNER JOIN Forestilling USING (StykkeNavn)
+        WHERE Forestilling.StykkeNavn = ?
+        AND Forestilling.Dato = ?
+        AND Forestilling.Tid = ?
+        AND B.BillettID IS NULL
+        AND S.OmraadeNavn = ?
+        AND S.RadNr = ?
+        ''', (stykkeNavn, dato, tid, omraade, radNr)
+    )
+    seter = cursor.fetchmany(antall)
+
+    for seteNr in seter:
+        seteNr = int(seteNr[0])
+        print(seteNr)
         id = getNesteBillettID(1)
-        
-        cursor.execute("INSERT INTO Billett VALUES (?, ?, ?, ?, ?, ?)", (id, pris, seteNr, radNr, omraadeNavn, salID))
-        cursor.execute("INSERT INTO BillettForForestilling VALUES (?, ?, ?, ?)", (id, stykkeNavn, dato, tid))
-        cursor.execute("INSERT INTO AvType (?, ?)", (id, billettype))
-        cursor.execute("INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)", (id, kundeID, dagensDato, naaTid))
+        cursor.execute("INSERT INTO Billett VALUES (?, ?, ?, ?, ?, ?);", (id, pris, seteNr, radNr, omraade, salID))
+        cursor.execute("INSERT INTO BillettForForestilling VALUES (?, ?, ?, ?);", (id, stykkeNavn, dato, tid))
+        cursor.execute("INSERT INTO AvType VALUES (?, ?);", (id, billettype))
+        cursor.execute("INSERT INTO KjoptBillett VALUES (?, ?, ?, ?);", (id, kundeID, dagensDato, naaTid))
     
     return pris*antall
     
-
 
     
 def harType(stykkeNavn, dato, tid, billettype):
@@ -135,7 +175,11 @@ def harType(stykkeNavn, dato, tid, billettype):
         WHERE Forestilling.StykkeNavn = ? AND Forestilling.Dato = ? AND Forestilling.Tid = ?
         ''', (stykkeNavn, dato, tid)
     )
-    return billettype in cursor.fetchall()
+    typer = cursor.fetchall()
+    typer = [type[0] for type in typer]
+    print("Billettypene til forestillingen: ")
+    print(typer)
+    return billettype in typer
 
 
 def kanKjope(kundeID, billettype):
@@ -144,15 +188,18 @@ def kanKjope(kundeID, billettype):
         SELECT TypeNavn
         FROM Kunde INNER JOIN KanKjope USING(KundeID)
         WHERE Kunde.KundeID = ?
-        ''', (kundeID)
+        ''', (kundeID,)
     )
 
     typer = cursor.fetchall()
+    typer = [type[0] for type in typer]
+    print("Billettypene kunden kan kjøpe: ")
+    print(typer)
     return billettype in typer
 
 
 def main():
-    print(kjopBillett(kundeID, "Størst av alt er kjærligheten", "2024-02-03", "19:00", "Ordinær", 9))
+    print("Totalpris: "+kjopBillett(kundeID, "Størst av alt er kjærligheten", "2024-02-03", "18:30", "Ordinær", 9))
 
 if __name__ == "__main__":
     main()
