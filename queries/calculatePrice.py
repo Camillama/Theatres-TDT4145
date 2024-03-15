@@ -8,6 +8,8 @@ cursor = con.cursor()
 dagensDato = date.today().strftime("%Y-%m-%d")
 naaTid = time.strftime("%H:%M", time.localtime())
 
+from .scanSeats
+
 priser1 = {
     "Ordinær": 450,
     "Honnør": 380,
