@@ -55,7 +55,7 @@ CREATE TABLE Billett (
     OmraadeNavn VARCHAR(30) NOT NULL,
     SalID INTEGER NOT NULL,
     CONSTRAINT Billett_PK PRIMARY KEY (BillettID),
-    CONSTRAINT Billett_FK FOREIGN KEY (SeteNr, RadNr, OmraadeNavn, SalID) REFERENCES Stol(SalID, OmraadeNavn, SeteNr, RadNr)
+    CONSTRAINT Billett_FK FOREIGN KEY (SalID, OmraadeNavn, SeteNr, RadNr) REFERENCES Stol(SalID, OmraadeNavn, SeteNr, RadNr)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 );
