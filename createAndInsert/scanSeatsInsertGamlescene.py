@@ -3,10 +3,9 @@ import sqlite3
 from datetime import date
 import time
 
-dato = date.today().strftime("%Y-%m-%d")
-tid = time.strftime("%H:%M", time.localtime())
-print(dato)
-print(tid)
+kjoptDato = date.today().strftime("%Y-%m-%d")
+kjoptTid = time.strftime("%H:%M", time.localtime())
+
 
 con = sqlite3.connect("createAndInsert/dummy.db")
 cursor = con.cursor()
@@ -85,7 +84,10 @@ standardKundeID = 0
 def readFromFile():
     with open(file, "r") as f:
         try:
-            linjer = f.readlines()[1:]  # Fjerner første første element som er Dato
+            innhold = f.readlines()  # TODO HER
+            forestillingsDato = innhold[0].split(" ")[1].replace("\n", "")  # TODO HER
+            print(forestillingsDato)
+            linjer = innhold[1:]  # Fjerner første første element som er Dato
 
             # FOr element i linjer:
             #       fjern newline
@@ -115,7 +117,7 @@ def readFromFile():
         except Exception as e:
             print("Gikk ikke", e)
 
-        return radForOmraade
+        return radForOmraade, forestillingsDato
 
 
 file = sys.argv[1]
@@ -146,31 +148,6 @@ def getNesteBillettID(startID):
     return hoyesteBillettID + 1
 
 
-# def insertPurchasedSeat(
-#     salID, omraade, kumulativtStolNr, radNr, pris, Stykkenavn, TypeNavn, billettID
-# ):
-#     cursor.execute(
-#         """INSERT INTO Stol VALUES(?,?,?,?);""",
-#         (salID, omraade, kumulativtStolNr, radNr),
-#     )
-#     cursor.execute(
-#         "INSERT INTO Billett VALUES (?,?,?,?,?,?);",
-#         (billettID, pris, kumulativtStolNr, radNr, omraade, salID),
-#     )
-#     cursor.execute(
-#         "INSERT INTO BillettForForestilling VALUES (?,?,?,?);",
-#         (billettID, Stykkenavn, dato, tid),
-#     )
-#     cursor.execute("INSERT INTO AvType VALUES (?,?);", (billettID, TypeNavn))
-#     #       Billettype er "Ordinær"
-#     cursor.execute(
-#         """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
-#         (billettID, standardKundeID, dato, tid),
-#     )
-
-#     print("Satt inn:", kumulativtStolNr, "for kunde:", standardKundeID)
-
-
 def insertEmptySeat(salID, omraade, stolNr, radNr):
     cursor.execute(
         """INSERT INTO Stol VALUES(?, ?, ?, ?)""", (salID, omraade, stolNr, radNr)
@@ -178,7 +155,17 @@ def insertEmptySeat(salID, omraade, stolNr, radNr):
     print("Satt inn tomt sete: ", (stolNr, radNr))
 
 
-def insertPurchasedSeat(salID, omraade, stolNr, radNr, pris, Stykkenavn, TypeNavn):
+def insertPurchasedSeat(
+    salID,
+    omraade,
+    stolNr,
+    radNr,
+    pris,
+    Stykkenavn,
+    forestillingsDato,
+    forestillingsTid,
+    TypeNavn,
+):
     cursor.execute(
         """INSERT INTO Stol VALUES(?,?,?,?);""",
         (salID, omraade, stolNr, radNr),
@@ -193,21 +180,24 @@ def insertPurchasedSeat(salID, omraade, stolNr, radNr, pris, Stykkenavn, TypeNav
     )
     cursor.execute(
         "INSERT INTO BillettForForestilling VALUES (?,?,?,?);",
-        (nextBillettID, Stykkenavn, dato, tid),
+        (nextBillettID, Stykkenavn, forestillingsDato, forestillingsTid),
     )
     cursor.execute("INSERT INTO AvType VALUES (?,?);", (nextBillettID, TypeNavn))
     #       Billettype er "Ordinær"
     cursor.execute(
         """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
-        (nextBillettID, standardKundeID, dato, tid),
+        (nextBillettID, standardKundeID, kjoptDato, kjoptTid),
     )
 
     print("Satt inn:", stolNr, "for kunde:", standardKundeID)
 
 
-def insertAllSeats(omraade, rader):
-    Stykkenavn = "Kongsemnene"
+def insertAllSeats(omraade, rader, forestillingsDato):
+    Stykkenavn = "Størst av alt er kjærligheten"
     TypeNavn = "Ordinær"
+    pris = 120
+    forestillingsTid = "18:30"
+
     for radNr in range(len(rader)):
         rad = rader[radNr]
         for stolNr in range(len(rad)):
@@ -217,7 +207,15 @@ def insertAllSeats(omraade, rader):
             if rad[stolNr] == "1":
                 # Sette inn Billett
                 insertPurchasedSeat(
-                    salID, omraade, stolNr + 1, radNr + 1, 120, Stykkenavn, TypeNavn
+                    salID,
+                    omraade,
+                    stolNr + 1,
+                    radNr + 1,
+                    pris,
+                    Stykkenavn,
+                    forestillingsDato,
+                    forestillingsTid,
+                    TypeNavn,
                 )
                 continue
 
@@ -236,9 +234,11 @@ def insertAllSeats(omraade, rader):
 def main():
     # setup()
     print("SETUP OK")
-    radForOmraade = readFromFile()
+    radForOmraade, forestillingsDato = readFromFile()
     for omraade in radForOmraade.keys():
-        insertAllSeats(omraade, radForOmraade[omraade][::-1])  # Må reversere radene
+        insertAllSeats(
+            omraade, radForOmraade[omraade][::-1], forestillingsDato
+        )  # Må reversere radene
 
 
 if __name__ == "__main__":

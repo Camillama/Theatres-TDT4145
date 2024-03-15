@@ -3,10 +3,8 @@ import sqlite3
 from datetime import date
 import time
 
-dato = date.today().strftime("%Y-%m-%d")
-tid = time.strftime("%H:%M", time.localtime())
-print(dato)
-print(tid)
+kjoptDato = date.today().strftime("%Y-%m-%d")
+kjoptTid = time.strftime("%H:%M", time.localtime())
 
 con = sqlite3.connect("createAndInsert/dummy.db")
 cursor = con.cursor()
@@ -62,6 +60,7 @@ def createStandardCustomer():
     try:
         print("Prøver å lage kunde")
         cursor.execute("""INSERT INTO Kunde VALUES (0,"Forhåndskjøpt",NULL,NULL)""")
+        cursor.execute("""INSERT INTO KanKjope VALUES (0, "Ordinær");""")
         print("Lagde standardKunde")
 
     except Exception as e:
@@ -119,8 +118,16 @@ def insertEmptySeat(salID, omraade, kumulativtStolNr, radNr):
     print("Satt inn tomt sete:", kumulativtStolNr)
 
 
-def insertPurchasedSeat(
-    salID, omraade, kumulativtStolNr, radNr, pris, Stykkenavn, TypeNavn
+def insertPurchasedSeat(  # TODO HER
+    salID,
+    omraade,
+    kumulativtStolNr,
+    radNr,
+    pris,
+    Stykkenavn,
+    forestillingsDato,
+    forestillingsTid,
+    TypeNavn,
 ):
     cursor.execute(
         """INSERT INTO Stol VALUES(?,?,?,?);""",
@@ -134,21 +141,28 @@ def insertPurchasedSeat(
     )
     cursor.execute(
         "INSERT INTO BillettForForestilling VALUES (?,?,?,?);",
-        (nextBillettID, Stykkenavn, dato, tid),
+        (nextBillettID, Stykkenavn, forestillingsDato, forestillingsTid),
     )
     cursor.execute("INSERT INTO AvType VALUES (?,?);", (nextBillettID, TypeNavn))
     #       Billettype er "Ordinær"
     cursor.execute(
         """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
-        (nextBillettID, standardKundeID, dato, tid),
+        (nextBillettID, standardKundeID, kjoptDato, kjoptTid),
     )
 
     print("Satt inn:", kumulativtStolNr, "for kunde:", standardKundeID)
 
 
-def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
+def insertAllSeats(
+    salID, omraade, rader, forestillingsDato, kumulativtStolNr
+):  # TODO HER
     # print(omraade)
     # print(len(rader))
+    Stykkenavn = "Kongsemnene"
+    TypeNavn = "Ordinær"
+    pris = 120
+    forestillingsTid = "19:00"
+
     for radNr in range(len(rader)):
         # print(rader[radNr])
         rad = rader[radNr]
@@ -160,16 +174,16 @@ def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
             if rad[stolNr] == "1":
                 # Koble til Kunde
                 # print("her for:", kumulativtStolNr + 1)
-                Stykkenavn = "Kongsemnene"
-                TypeNavn = "Ordinær"
-                pris = 120
-                insertPurchasedSeat(
+
+                insertPurchasedSeat(  # TODO HER
                     salID,
                     omraade,
                     kumulativtStolNr + 1,
                     radNr + 1,
                     pris,
                     Stykkenavn,
+                    forestillingsDato,
+                    forestillingsTid,
                     TypeNavn,
                 )
                 # Sette inn Billett
@@ -195,10 +209,17 @@ def insertAllSeats(salID, omraade, rader, kumulativtStolNr):
     return kumulativtStolNr
 
 
+#! Må endre BillettForForestilling i begge py-filer.
+#! Må ha med riktig dato her: insertPurchasedSeat, insertAllSeats, readFromFile
+
+
 def readFromFile():
     with open(file, "r") as f:
         try:
-            linjer = f.readlines()[1:]  # Fjerner første første element som er Dato
+            innhold = f.readlines()  # TODO HER
+            forestillingsDato = innhold[0].split(" ")[1].replace("\n", "")  # TODO HER
+            print(forestillingsDato)
+            linjer = innhold[1:]  # Fjerner første første element som er Dato
 
             # FOr element i linjer:
             #       fjern newline
@@ -230,17 +251,21 @@ def readFromFile():
         except Exception as e:
             print("Gikk ikke", e)
 
-        return radForOmraade
+        return radForOmraade, forestillingsDato  # TODO HER
 
 
 def main():
     setup()
-    omradeMedRader = readFromFile()
+    omradeMedRader, forestillingsDato = readFromFile()  # TODO HER
 
     kumulativtStolNr = 0
 
-    tall = insertAllSeats(1, "Parkett", omradeMedRader["Parkett"][::-1], 0)
-    nyttTall = insertAllSeats(1, "Galleri", omradeMedRader["Galleri"][::-1], tall)
+    tall = insertAllSeats(
+        1, "Parkett", omradeMedRader["Parkett"][::-1], forestillingsDato, 0
+    )  # TODO HER
+    nyttTall = insertAllSeats(
+        1, "Galleri", omradeMedRader["Galleri"][::-1], forestillingsDato, tall
+    )  # TODO HER
 
     # tall = gjorForHvertOmraade("Parkett", radForOmraade["Parkett"][::-1], 0)
     # nyttTall = gjorForHvertOmraade(

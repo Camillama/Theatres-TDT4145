@@ -1,0 +1,5 @@
+Oppsett skjer i scanSeatsInsertHovedscenen.py så denne MÅ KJØRES FØRST.
+Skriv inn i terminalen:
+python3 createAndInsert/scanSeatsInsertHovedscenen.py hovedscenen.txt
+python3 createAndInsert/scanSeatsInsertGamlescene.py gamle-scene.txt
+python3 queries/task4.py
