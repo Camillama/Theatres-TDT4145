@@ -1,8 +1,12 @@
 from datetime import date
 import sqlite3
 import time
-from createAndInsert.scanSeatsInsertHovedscenen import getNesteBillettID as getNesteBillettIDHovedscenen
-from createAndInsert.scanSeatsInsertGamlescene import getNesteBillettID as getNesteBillettIDGamleScene
+# import sys
+# sys.path.append('/Users/camillahop/Desktop/Databaser/tdt4145-prosjekt')
+# from createAndInsert.scanSeatsInsertHovedscenen import getNesteBillettID as getNesteBillettIDHovedscenen
+# from createAndInsert.scanSeatsInsertGamlescene import getNesteBillettID as getNesteBillettIDGamleScene
+
+
 
 con = sqlite3.connect("createAndInsert/dummy.db")
 
@@ -10,7 +14,6 @@ cursor = con.cursor()
 
 dagensDato = date.today().strftime("%Y-%m-%d")
 naaTid = time.strftime("%H:%M", time.localtime())
-
 
 priser1 = {
     "Ordinær": 450,
@@ -30,6 +33,56 @@ priser2 = {
     "Gruppe honnør 10": 270,
     "Teaterkort ung medlem": 130
 }
+
+
+def getNesteBillettID(startID):
+    try:
+        print("Prøver å hente ut billettID")
+        cursor.execute(
+            """SELECT BillettID
+                FROM Billett
+                WHERE BillettID >= (SELECT max(B.BillettID)
+                                        FROM Billett AS B)
+                    """
+        )
+        # print("Kjørte SQL")
+        hoyesteBillettID = cursor.fetchone()
+        # print("Fikk hentet ut: ", hoyesteBillettID)
+    except Exception as e:
+        # print("Gikk ikke an å hente ut fra tabell")
+        print(e)
+    if hoyesteBillettID == None:
+        return startID
+    hoyesteBillettID = int(hoyesteBillettID[0])  # Må konvertere fra tuple til int
+    return hoyesteBillettID + 1
+
+
+def getNesteKundeID(startID):
+    try:
+        print("Prøver å hente ut KundeID")
+        cursor.execute(
+            """SELECT KundeID
+                FROM Kunde
+                WHERE KundeID >= (SELECT max(K.KundeID)
+                                        FROM Kunde AS K)
+                    """
+        )
+        # print("Kjørte SQL")
+        hoyesteKundeID = cursor.fetchone()
+        # print("Fikk hentet ut: ", hoyesteBillettID)
+    except Exception as e:
+        # print("Gikk ikke an å hente ut fra tabell")
+        print(e)
+    if hoyesteKundeID == None:
+        return startID
+    hoyesteKundeID = int(hoyesteKundeID[0])  # Må konvertere fra tuple til int
+    return hoyesteKundeID + 1
+
+kundeID = getNesteKundeID(1)
+navn = "John Doe"
+mobilNr = "113"
+adresse = "Andeby 2"
+cursor.execute("INSERT INTO Kunde VALUES (?, ?, ?, ?)", (kundeID, navn, mobilNr, adresse))
 
 def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
     if (not (harType(stykkeNavn, dato, tid, billettype) and kanKjope(kundeID, billettype))):
@@ -62,11 +115,7 @@ def kjopBillett(kundeID, stykkeNavn, dato, tid, billettype, antall):
         omraadeNavn = stol[1]
         radNr = int(stol[2])
         seteNr = int(stol[3])
-        if (stykkeNavn == "Kongsemnene"):
-            id = getNesteBillettIDHovedscenen(1)
-
-        if (stykkeNavn == "Størst av alt er kjærligheten"):
-            id = getNesteBillettIDGamleScene(1)
+        id = getNesteBillettID(1)
         
         cursor.execute("INSERT INTO Billett VALUES (?, ?, ?, ?, ?, ?)", (id, pris, seteNr, radNr, omraadeNavn, salID))
         cursor.execute("INSERT INTO BillettForForestilling VALUES (?, ?, ?, ?)", (id, stykkeNavn, dato, tid))
@@ -103,7 +152,7 @@ def kanKjope(kundeID, billettype):
 
 
 def main():
-    a
+    print(kjopBillett(kundeID, "Størst av alt er kjærligheten", "2024-02-03", "19:00", "Ordinær", 9))
 
 if __name__ == "__main__":
     main()
@@ -111,4 +160,3 @@ if __name__ == "__main__":
 
 con.commit()
 con.close()
-
