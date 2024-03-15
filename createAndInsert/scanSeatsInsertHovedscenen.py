@@ -149,7 +149,7 @@ def insertEmptySeat(salID, omraade, kumulativtStolNr, radNr):
     print("Satt inn tomt sete:", kumulativtStolNr)
 
 
-def insertPurchasedSeat(  # TODO HER
+def insertPurchasedSeat( 
     salID,
     omraade,
     kumulativtStolNr,
@@ -191,7 +191,7 @@ def insertAllSeats(
     # print(len(rader))
     Stykkenavn = "Kongsemnene"
     TypeNavn = "Ordinær"
-    pris = 120
+    pris = 450
     forestillingsTid = "19:00"
 
     for radNr in range(len(rader)):

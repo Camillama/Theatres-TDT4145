@@ -189,7 +189,7 @@ def insertPurchasedSeat(
 def insertAllSeats(omraade, rader, forestillingsDato):
     Stykkenavn = "Størst av alt er kjærligheten"
     TypeNavn = "Ordinær"
-    pris = 120
+    pris = 350
     forestillingsTid = "18:30"
 
     for radNr in range(len(rader)):
