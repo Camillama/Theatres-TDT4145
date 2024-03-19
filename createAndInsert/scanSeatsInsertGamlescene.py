@@ -7,86 +7,22 @@ kjoptDato = date.today().strftime("%Y-%m-%d")
 kjoptTid = time.strftime("%H:%M", time.localtime())
 
 
-con = sqlite3.connect("createAndInsert/dummy.db")
+con = sqlite3.connect("teaterDB.db")
 cursor = con.cursor()
-
-
-def clearAllTables():
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
-    tables = cursor.fetchall()
-
-    # For each table, execute a DELETE statement to remove all rows
-    for table in tables:
-        table_name = table[0]
-        cursor.execute(f"DELETE FROM {table_name};")
-
-
-def dropAllTables():
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
-    tables = cursor.fetchall()
-
-    # For each table, execute a DELETE statement to remove all rows
-    for table in tables:
-        table_name = table[0]
-        cursor.execute(f"DROP TABLE IF EXISTS {table_name};")
-
-
-def createAllTables():
-    try:
-        print("---------prøver å lage tabeller---------")
-        with open("createAndInsert/createDB.sql", "r", encoding="utf-8") as f:
-            innhold = f.read()
-            innhold = innhold.split(";")
-        for linje in innhold:
-            cursor.execute(linje)
-        print("--------ferdig laget----------")
-    except Exception as e:
-        print("Fikk ikke laget tabeller. Feilmelding: ", e)
-
-
-def insertIntoAllTables():
-    try:
-        print("---------prøver å sette inn i tabeller---------")
-        with open("createAndInsert/insert-db.sql", "r", encoding="utf-8") as f:
-            innhold = f.read()
-            innhold = innhold.split(";")
-        for linje in innhold:
-            cursor.execute(linje)
-        print("--------ferdig med innsetting----------")
-    except Exception as e:
-        print("Fikk ikke satt inn. Feilmelding: ", e)
-
-
-def createStandardCustomer():
-    try:
-        print("Prøver å lage kunde")
-        cursor.execute("""INSERT INTO Kunde VALUES (0,"Forhåndskjøpt",NULL,NULL)""")
-        cursor.execute("""INSERT INTO KanKjope VALUES (0, "Ordinær");""")
-        print("Lagde standardKunde")
-
-    except Exception as e:
-        print("standardKunde og setup finnes allerede. Feilmelding: ", e)
-
-
-def setup():
-    # con.execute('pragma encoding="UTF-8"')  # Endre til at norske bokstaver kan lagres
-    dropAllTables()
-    # clearAllTables()
-    createAllTables()
-    insertIntoAllTables()
-    #! Lage standardKunde hvis den ikke finnes
-    createStandardCustomer()
-
 
 standardKundeID = 0
 
+# Lese filnavn fra terminal-input
+file = sys.argv[1]
+salID = 2
 
-def readFromFile():
+
+# Leser fra filen som oppgis i terminalen. Gir ut en dictionary hvor hvert område har en liste med alle radene sine. Gir også ut forestillingsdato
+def lesFraFil():
     with open(file, "r") as f:
         try:
-            innhold = f.readlines()  # TODO HER
-            forestillingsDato = innhold[0].split(" ")[1].replace("\n", "")  # TODO HER
-            print(forestillingsDato)
+            innhold = f.readlines()
+            forestillingsDato = innhold[0].split(" ")[1].replace("\n", "")  # Fjerner linjeskift-tegn for at bokstaver KUN betyr at det er et områdenavn eller mangler et sete (liten x)
             linjer = innhold[1:]  # Fjerner første første element som er Dato
 
             for i in range(len(linjer)):
@@ -94,11 +30,10 @@ def readFromFile():
 
             indekser = []
             for i in range(len(linjer)):
-                # ! Antar at ingen dato eller områdenavn i input-filer kan inneholde en x.
-                # ! Altså har KUN rader hvor det mangler et sete en liten "x"
+                # Antar at ingen dato eller områdenavn i input-filer kan inneholde en x.
+                # Altså har KUN rader hvor det mangler et sete en liten "x"
                 if not linjer[i].isdigit() and linjer[i].find("x") == -1:
-                    indekser.append(i)
-                    #       lagre indeks for de som har bokstaver
+                    indekser.append(i)   # lagre indeks for områdenavn
 
             radForOmraade = {}
             for i in range(len(indekser)):
@@ -114,15 +49,9 @@ def readFromFile():
         return radForOmraade, forestillingsDato
 
 
-file = sys.argv[1]
-saler = {"gamle-scene.txt": 2, "hovedscenen.txt": 1}
-# saler = {"testeFil.txt": 2, "hovedscenen.txt": 1}
-salID = saler[file]
-
-
+# Henter ut neste ledige billettID fra databasen
 def getNesteBillettID(startID):
     try:
-        print("Prøver å hente ut billettID")
         cursor.execute(
             """SELECT BillettID
                 FROM Billett
@@ -130,26 +59,25 @@ def getNesteBillettID(startID):
                                         FROM Billett AS B)
                     """
         )
-        # print("Kjørte SQL")
         hoyesteBillettID = cursor.fetchone()
-        # print("Fikk hentet ut: ", hoyesteBillettID)
     except Exception as e:
-        # print("Gikk ikke an å hente ut fra tabell")
-        print(e)
+        print("Gikk ikke an å hente ut fra tabell", e)
+
     if hoyesteBillettID == None:
         return startID
     hoyesteBillettID = int(hoyesteBillettID[0])  # Må konvertere fra tuple til int
     return hoyesteBillettID + 1
 
 
+# Setter inn et tomt sete
 def insertEmptySeat(salID, omraade, stolNr, radNr):
     cursor.execute(
         """INSERT INTO Stol VALUES(?, ?, ?, ?)""", (salID, omraade, stolNr, radNr)
     )
-    print("Satt inn tomt sete: ", (stolNr, radNr))
 
 
-def insertPurchasedSeat(
+# Setter inn et kjøpt sete og knytter det til standardKunde
+def settInnKjøptSete(
     salID,
     omraade,
     stolNr,
@@ -166,7 +94,6 @@ def insertPurchasedSeat(
     )
 
     nextBillettID = getNesteBillettID(1)
-    print("\t\tBillettID: ", nextBillettID)
 
     cursor.execute(
         "INSERT INTO Billett VALUES (?,?,?,?,?,?);",
@@ -177,16 +104,15 @@ def insertPurchasedSeat(
         (nextBillettID, Stykkenavn, forestillingsDato, forestillingsTid),
     )
     cursor.execute("INSERT INTO AvType VALUES (?,?);", (nextBillettID, TypeNavn))
-    #       Billettype er "Ordinær"
+
     cursor.execute(
         """INSERT INTO KjoptBillett VALUES (?, ?, ?, ?)""",
         (nextBillettID, standardKundeID, kjoptDato, kjoptTid),
     )
 
-    print("Satt inn:", stolNr, "for kunde:", standardKundeID)
 
-
-def insertAllSeats(omraade, rader, forestillingsDato):
+# Her håndteres all innsetting av seter
+def settInnAlleSeter(omraade, rader, forestillingsDato):
     Stykkenavn = "Størst av alt er kjærligheten"
     TypeNavn = "Ordinær"
     pris = 350
@@ -195,12 +121,10 @@ def insertAllSeats(omraade, rader, forestillingsDato):
     for radNr in range(len(rader)):
         rad = rader[radNr]
         for stolNr in range(len(rad)):
-            print("----NÅ ER: ", omraade, (stolNr, radNr), "----")
 
-            # ! Hvis Stol er KJØPT
+            # Hvis Stol er kjøpt
             if rad[stolNr] == "1":
-                # Sette inn Billett
-                insertPurchasedSeat(
+                settInnKjøptSete(
                     salID,
                     omraade,
                     stolNr + 1,
@@ -213,16 +137,14 @@ def insertAllSeats(omraade, rader, forestillingsDato):
                 )
                 continue
 
-            # ! Ellers er Stol er LEDIG
+            # Ellers er Stol er ledig
             insertEmptySeat(salID, omraade, stolNr + 1, radNr + 1)
 
 
 def main():
-    #! Setup gjøres i scanSeatsInsertHovedscenen.py
-    print("SETUP OK")
-    radForOmraade, forestillingsDato = readFromFile()
+    radForOmraade, forestillingsDato = lesFraFil()
     for omraade in radForOmraade.keys():
-        insertAllSeats(omraade, radForOmraade[omraade][::-1], forestillingsDato)
+        settInnAlleSeter(omraade, radForOmraade[omraade][::-1], forestillingsDato)
 
 
 if __name__ == "__main__":

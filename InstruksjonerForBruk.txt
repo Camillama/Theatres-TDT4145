@@ -1,5 +1,7 @@
-Oppsett skjer i scanSeatsInsertHovedscenen.py så denne MÅ KJØRES FØRST.
+Oppsett skjer i scanSeatsInsertHovedscenen.py så denne MÅ KJØRES FØRST. setup()-funksjonen her kjører både crea
+
 Skriv inn i terminalen:
 python3 createAndInsert/scanSeatsInsertHovedscenen.py hovedscenen.txt
 python3 createAndInsert/scanSeatsInsertGamlescene.py gamle-scene.txt
-python3 queries/task4.py
+python3 queries/calculatePrice.py
+python3 queries/queries.py
